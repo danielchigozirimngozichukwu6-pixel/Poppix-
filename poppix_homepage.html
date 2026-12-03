@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#000000">
+  <title>POPPIX</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; background: #000; color: #fff; font-family: Arial, sans-serif; }
+    body { overflow: hidden; }
+    .app { position: relative; width: 100%; height: 100dvh; max-width: 520px; margin: auto; background: #000; overflow: hidden; }
+    .feed { position: absolute; inset: 0 0 76px; background: #191919; }
+    .video-placeholder {
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 50% 35%, #666 0%, #343434 35%, #151515 72%, #080808 100%);
+      display: grid; place-items: center;
+    }
+    .play-mark { width: 0; height: 0; border-top: 24px solid transparent; border-bottom: 24px solid transparent; border-left: 38px solid rgba(255,255,255,.72); filter: drop-shadow(0 2px 8px #000); }
+    .top-tabs { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 20px; z-index: 2; text-shadow: 0 1px 4px #000; }
+    .top-tabs button { border: 0; background: transparent; color: rgba(255,255,255,.72); font-size: 15px; padding: 8px 0; }
+    .top-tabs button.active { color: #fff; font-weight: 700; border-bottom: 2px solid #fff; }
+    .right-actions { position: absolute; right: 10px; bottom: 100px; display: flex; flex-direction: column; align-items: center; gap: 17px; z-index: 2; }
+    .creator { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg,#00e5ff,#ff2d85); display: grid; place-items: center; border: 2px solid #fff; font-weight: 700; font-size: 22px; position: relative; margin-bottom: 2px; }
+    .plus { position: absolute; bottom: -9px; left: 14px; width: 20px; height: 20px; border-radius: 50%; background: #fe2c55; color: white; display: grid; place-items: center; font-size: 16px; border: 1px solid #fff; }
+    .action { border: 0; background: transparent; color: white; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; text-shadow: 0 1px 4px #000; }
+    .action .icon { font-size: 30px; line-height: 1.1; }
+    .details { position: absolute; left: 14px; right: 86px; bottom: 20px; z-index: 2; text-shadow: 0 1px 4px #000; }
+    .username { font-weight: 700; margin-bottom: 9px; font-size: 15px; }
+    .caption { font-size: 14px; line-height: 1.35; }
+    .sound { margin-top: 9px; font-size: 13px; }
+    .bottom-nav { position: absolute; left: 0; right: 0; bottom: 0; height: 76px; padding-bottom: env(safe-area-inset-bottom); background: #000; border-top: 1px solid #222; display: flex; align-items: center; justify-content: space-around; z-index: 5; }
+    .nav-item { color: #aaa; background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; min-width: 54px; }
+    .nav-item.active { color: #fff; }
+    .nav-icon { font-size: 25px; line-height: 1; }
+    .create-button { width: 48px; height: 31px; border: 0; border-radius: 9px; color: #000; font-size: 26px; font-weight: 700; line-height: 25px; background: #fff; box-shadow: -4px 0 #25f4ee, 4px 0 #fe2c55; }
+    .toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); background: #333; color: #fff; padding: 10px 14px; border-radius: 20px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 8; white-space: nowrap; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="feed" aria-label="Video feed">
+      <div class="video-placeholder"><div class="play-mark" aria-hidden="true"></div></div>
+      <nav class="top-tabs" aria-label="Feed tabs">
+        <button>Following</button><button class="active">For You</button><button>Friends</button>
+      </nav>
+      <aside class="right-actions" aria-label="Video actions">
+        <button class="action" onclick="notify('Creator profile')"><span class="creator">P<span class="plus">+</span></span></button>
+        <button class="action" onclick="toggleLike(this)"><span class="icon">♡</span><span>13.3K</span></button>
+        <button class="action" onclick="notify('Comments')"><span class="icon">●</span><span>109</span></button>
+        <button class="action" onclick="toggleSave(this)"><span class="icon">▢</span><span>1.8K</span></button>
+        <button class="action" onclick="notify('Share options')"><span class="icon">➤</span><span>127</span></button>
+      </aside>
+      <div class="details">
+        <div class="username">POPPIX Creator</div>
+        <div class="caption">Your video caption will appear here. Discover videos you love on POPPIX.</div>
+        <div class="sound">♫ Original sound – POPPIX Creator</div>
+      </div>
+    </section>
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" onclick="selectNav(this,'Home')"><span class="nav-icon">⌂</span><span>Home</span></button>
+      <button class="nav-item" onclick="selectNav(this,'Explore')"><span class="nav-icon">▦</span><span>Explore</span></button>
+      <button class="nav-item" onclick="notify('Create video')"><span class="create-button">+</span></button>
+      <button class="nav-item" onclick="selectNav(this,'Inbox')"><span class="nav-icon">▢</span><span>Inbox</span></button>
+      <button class="nav-item" onclick="selectNav(this,'Me')"><span class="nav-icon">♙</span><span>Me</span></button>
+    </nav>
+    <div class="toast" id="toast" role="status"></div>
+  </main>
+  <script>
+    function notify(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message + ' — coming in a later build';
+      toast.classList.add('show');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+    function selectNav(button, label) {
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+      button.classList.add('active');
+      if (label !== 'Home') notify(label);
+    }
+    function toggleLike(button) {
+      const icon = button.querySelector('.icon');
+      icon.textContent = icon.textContent === '♡' ? '♥' : '♡';
+      icon.style.color = icon.textContent === '♥' ? '#fe2c55' : '#fff';
+    }
+    function toggleSave(button) {
+      const icon = button.querySelector('.icon');
+      icon.textContent = icon.textContent === '▢' ? '▣' : '▢';
+    }
+  </script>
+</body>
+</html>
